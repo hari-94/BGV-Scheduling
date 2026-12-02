@@ -52,6 +52,7 @@ several of them read the *real* schedule to test against a real day.
 | `report_data.py` | 870 | reads every GC8 Inspections day tab (office PC, 4 PM), matches typed names to people, counts — no Streamlit |
 | `report_timing.py` | 230 | the Report's Timing tab: when each room was started, marked done and inspected in HotSOS (the mirror's `room_status`), per housekeeper and per RQS, and the flags for late marking -- no Streamlit |
 | `credentials.py` | 270 | a service password changed on the Admin page reaches every agent PC sealed to that PC's own key; each PC signs in with it before keeping it — no Streamlit |
+| `daily_report.py` | 380 | (Hari, 2 Dec) the "Daily Report 📊" chat: the day's charts at 8 AM, how the day ran at 4:15 PM -- see "The Daily Report chat" below. No Streamlit |
 | `teams_notes.py` + `arrival_sections.py` | 330 | 7:30 AM: the Arrival Report's notes to the two Teams chats, the housekeeping one with each room's HK and RQS from the sheet; the heading names are shared with the Schedule page |
 | `property_map.py` | 400 | where every room is and what it costs to walk between two |
 | `daystart.py` | 210 | what to clean first, and when each room is reached |
@@ -186,7 +187,7 @@ scripted in `tools/handover/`, run in the order of
 `docs/account-handover.md`** (Hari, 2 Dec, the hvardan -> hariu switch):
 `setup_pc.ps1` (installs, venv, the ortools DLLs, secrets, Startup
 shortcut), `step1_connections.py`, `step2_office_script.py`,
-`step3_flows.py` (all six flows through the Flow API, the Teams addresses
+`step3_flows.py` (all seven flows through the Flow API, the Teams addresses
 stored for the app), `ssrs_subscription.ps1`.
 
 **The Teams chats' addresses are set on the Admin page** (Hari, 25 Nov).
@@ -797,6 +798,30 @@ loops with `for...of`, refuses to write to a tab without "AM Housepersons"
 the run's Run script step, raw outputs, `logs`). `forEach` is fine -- its
 result is not used. A payload `{"repair_only": true, ...}` runs only those
 checks and the guarded one-off repair of that heading.
+
+**The Daily Report chat** (`daily_report.py`, Hari 2 Dec). Two cards a
+day to the "Daily Report 📊" group chat (`daily_report` in
+`teams_webhooks`, flow "BGV Teams notes - Daily Report"), from the office
+PC's loop (`hotsos_agent._report_tick`, once a minute, the module reloaded
+each time). **8:00 AM**: the 9 PM card (`teams_notes.preview_card`) on the
+day's charts as saved, with who is spare and what is still open. **4:15
+PM**: how the day ran, from the Timing tab's marks (`report_timing`) --
+six figures on tiles, then the RQS (Full Cleans inspected, average and
+longest wait from done to inspected) and the housekeepers (rooms by
+service, how many marked started and done within 3 minutes, first start,
+the name red after 10:30). Each name carries 🟢🟡🟠🔴 and its figures the
+matching colour, each table sorted good to bad (Hari: "all good should be
+green, wrong to more wrong in a red gradient"). What he cut and why: every
+room with its minutes ("too long and too detailed"), and the
+housekeepers' average minutes (most mark started and done together at the
+end, so it "doesn't make sense"). Every label says what it counts and for
+whom; a tile's value is a bare number, since "50 min" on a narrow tile was
+cut to "50 m…". Teams refuses a card past ~28 KB, so `_row` writes only
+what differs from the defaults (~600 bytes a row). Each card is sent once
+a day (`daily_report_sent`), retried every 5 minutes for two hours, then
+"gave up". By hand: `python daily_report.py morning|evening [--date]
+[--test]` -- `--test` goes to the test chat and records nothing; without
+it the send is recorded, so the loop won't repeat it.
 
 **At 9 PM the room list is pulled fresh** before the preview is built
 (`pull_ssrs` for tomorrow, the stored list kept if SSRS fails, and the card

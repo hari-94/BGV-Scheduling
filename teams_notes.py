@@ -356,10 +356,13 @@ def why_held(g, r):
     return "to confirm"
 
 
-def preview_card(day, groups, extra):
+def preview_card(day, groups, extra, title=None, note=None):
     """The Adaptive Card: one row per chart -- housekeeper, rooms, minutes,
     RQS -- then everything a manager would want to know the night before.
-    `extra` is {title: [lines]} in display order; empty ones are left out."""
+    `extra` is {title: [lines]} in display order; empty ones are left out.
+    `title` and `note` replace the evening's own heading and its sentence
+    about the forecast (the 8 AM Daily Report uses the same card for the
+    day's final charts)."""
     def mins(g):
         return sum(r.get("time", 0) or 0 for r in g.get("rooms") or [])
 
@@ -385,12 +388,12 @@ def preview_card(day, groups, extra):
               and not str(g.get("housekeeper")).startswith(("Need", "No HK"))}
     rqs = {g.get("inspector") for g in real if g.get("inspector")
            and not str(g.get("inspector")).startswith("Inspector ")}
+    note = note if note is not None else ("Built tonight from the forecast's room list; the 5 AM "
+                                          "build uses the morning's and may differ.")
     body = [{"type": "TextBlock", "size": "Large", "weight": "Bolder", "wrap": True,
-             "text": f"Tomorrow · {day:%a %b} {day.day} — preview"},
+             "text": title or f"Tomorrow · {day:%a %b} {day.day} — preview"},
             {"type": "TextBlock", "isSubtle": True, "size": "Small", "spacing": "None", "wrap": True,
-             "text": f"{n_rooms} rooms on charts · {len(people)} housekeepers · {len(rqs)} RQS. "
-                     "Built tonight from the forecast's room list; the 5 AM build uses the "
-                     "morning's and may differ."},
+             "text": f"{n_rooms} rooms on charts · {len(people)} housekeepers · {len(rqs)} RQS. {note}"},
             row(["Housekeeper", "Rooms", "Min", "RQS"], bold=True, sep=True)]
     prev = None
     for g in real:
@@ -458,6 +461,7 @@ CHATS = {
     "houseperson": ("GC8 AM Houseperson 7am -3pm", "the morning carry-up notes"),
     "housekeeping": ("GC8 - Housekeeping", "the morning housekeeping notes, each room with its HK and RQS"),
     "test": ("the test chat", "test cards, the agent's alerts and the GitHub watchdog"),
+    "daily_report": ("Daily Report 📊", "the day's final charts at 8 AM and how the day ran at 4:15 PM"),
 }
 HISTORY_KEEP = 3
 RECREATE = [

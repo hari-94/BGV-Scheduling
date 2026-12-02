@@ -79,9 +79,10 @@ These steps drive Power Automate and Excel Online as the account signed in to th
 | BGV App Alerts e-mail | new file in `App Alerts` other than `heartbeat.txt` (checked every 3 min) | e-mails the file to the account |
 | BGV Teams notes - GC8 AM Houseperson | the app's webhook call | posts the card in "GC8 AM Houseperson 7am -3pm" |
 | BGV Teams notes - GC8 Housekeeping | the app's webhook call | posts the card in "GC8 - Housekeeping" |
+| BGV Teams notes - Daily Report | the app's webhook call | posts the 8 AM and 4:15 PM cards in "Daily Report 📊" |
 | BGV Teams notes - TEST to Hari | the app's webhook call | the Flow bot posts the card to the account itself |
 
-The new account must already be a member of both team chats. If it isn't, step 3 says so. Ask someone in the chat to add the account, then run step 3 again.
+The new account must already be a member of the three group chats. If it isn't, step 3 says so. Ask someone in the chat to add the account, then run step 3 again.
 
 The Arrival flow isn't tested on purpose: a test e-mail would land in Arrival Reports, which is where the 5 AM build looks. It runs on the front desk's next e-mail (about 22:30–23:00). If it doesn't, the agent fetches the report from Outlook itself (`arrival_mail.py`), and the file name ends "(from Outlook)".
 

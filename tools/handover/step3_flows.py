@@ -58,6 +58,7 @@ TEAMS = {   # the app's chat key: (flow name, chat topic -- None is the Flow bot
     "houseperson": ("BGV Teams notes - GC8 AM Houseperson", "GC8 AM Houseperson 7am -3pm"),
     "housekeeping": ("BGV Teams notes - GC8 Housekeeping", "GC8 - Housekeeping"),
     "test": ("BGV Teams notes - TEST to Hari", None),
+    "daily_report": ("BGV Teams notes - Daily Report", "Daily Report 📊"),   # daily_report.py
 }
 
 
@@ -416,11 +417,17 @@ def main():
             ensure(ENG, eng_flow(look, wb))
             ensure(ALERTS, alerts_flow(look, email))
             flowbot = next((l for l in look["locations"] if "flow bot" in (l or "").lower()), "Chat with Flow bot")
+            def chat_id(topic):
+                """A chat by its name, forgiving case, spacing and emoji
+                ("Daily Report 📊" typed as "Daily report")."""
+                key = lambda s: "".join(ch for ch in s.lower() if ch.isalnum())
+                return next((cid for t, cid in look["chats"].items() if key(t) == key(topic)), None)
+
             for chat, (name, topic) in TEAMS.items():
                 if topic is None:
                     ensure(name, teams_flow(flowbot, email))
-                elif topic in look["chats"]:
-                    ensure(name, teams_flow("Group chat", look["chats"][topic]))
+                elif chat_id(topic):
+                    ensure(name, teams_flow("Group chat", chat_id(topic)))
                 else:
                     print(f"  {name}: this account isn't in the chat '{topic}' -- ask someone in it to add "
                           "this account, then run again")

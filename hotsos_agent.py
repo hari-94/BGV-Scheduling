@@ -1558,6 +1558,7 @@ def run_loop():
     last_cred = _register("office")
     last_teams = 0
     last_preview = 0
+    last_report = 0
     last_arrival = 0
     _LOOP_PASS[0] = time.time()
     start_beat()
@@ -1660,6 +1661,13 @@ def run_loop():
             except Exception as ex:
                 last_preview = time.time()
                 log(f"evening preview: {type(ex).__name__}: {ex}")
+
+            # 8:00 AM and 4:15 PM: the "Daily Report 📊" chat.
+            try:
+                last_report = _report_tick(cfg, last_report)
+            except Exception as ex:
+                last_report = time.time()
+                log(f"daily report: {type(ex).__name__}: {ex}")
 
             # The Arrival Report, from Outlook, when the flow didn't save it.
             try:
@@ -1990,6 +1998,25 @@ def _arrival_tick(cfg, last):
     rec = arrival_mail.fetch(day, folder, log=log)
     if rec.get("status") != "saved":
         log(f"arrival report {day} from Outlook: {rec.get('status')} -- {rec.get('why')}")
+    return time.time()
+
+
+def _report_tick(cfg, last):
+    """From the loop, once a minute: the Daily Report chat's 8:00 AM charts
+    and 4:15 PM day's figures (daily_report.py, Hari 2 Dec). Which went today
+    is kept in the agent's state, so the database is read only when one is due."""
+    if time.time() - last < 60:
+        return last
+    import importlib
+    import daily_report
+    daily_report = importlib.reload(daily_report)          # a card fix reaches the next send
+    st = _state()
+    done = dict(st.get("daily_report") or {})
+    new = daily_report.tick(dict(done), log=log)
+    if new != done:
+        st = _state()
+        st["daily_report"] = new
+        STATE.write_text(json.dumps(st))
     return time.time()
 
 
