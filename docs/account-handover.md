@@ -58,7 +58,7 @@ These steps drive Power Automate and Excel Online as the account signed in to th
 ```
 
 1. **Connections.** One each for SharePoint, Office 365 Outlook, Microsoft Teams and Excel Online (Business). The step clicks Power Automate's own Connections > New connection. It skips a connector that is already connected and deletes duplicates.
-2. **Office Script.** The step opens Daily Tasks Ops Departments.xlsx in Excel Online. It goes to Automate > New Script and hands the editor `office_scripts/eng_sheet.ts`, then saves the script as "ENG sheet update". At the end it downloads the saved script and checks that it matches the file.
+2. **Office Script.** The step opens Daily Tasks Ops Departments.xlsx in Excel Online. It goes to Automate > New Script and hands the editor `office_scripts/eng_sheet.ts`, then saves the script as "ENG sheet update". At the end it downloads the saved script and checks that it matches the file; if it doesn't, it replaces the saved code with the file's. That makes step 2 also the way to send any later change to `eng_sheet.ts` to the flow.
    - The code goes in as a paste event, never as keystrokes. The workbook is open at the front desk all day.
    - The "associate with this workbook" option is unticked.
    - Excel saves every new script as "Script N"; any it leaves behind are moved to the OneDrive recycle bin.
