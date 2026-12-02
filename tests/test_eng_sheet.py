@@ -24,11 +24,13 @@ class RqsRooms(unittest.TestCase):
             {"room": "1020B", "service": "Full Clean", "rqs": "Alex Rivera"},
             {"room": "3010C", "service": "Full Clean", "rqs": "Alex Rivera"},
             {"room": "3241B", "service": "Dust n Vac", "rqs": "Sam Molina"},
+            {"room": "1224E", "service": "Full Clean (IH)", "rqs": "Ed Calder"},
         ]
         out = eng_sheet.rqs_rooms(rows)
-        self.assertEqual(out["1"], [["Alex", "1010D + 1020AB"]])
-        self.assertEqual(out["3"], [["Alex", "3010C"]])
-        self.assertNotIn("Sam", str(out))       # Dust n Vac isn't an RQS inspection
+        self.assertEqual(out["1"], [["Alex Rivera", "1010D + 1020AB"]])   # full name (Hari, 2 Dec)
+        self.assertEqual(out["3"], [["Alex Rivera", "3010C"]])
+        self.assertNotIn("Sam", str(out))       # Dust n Vac isn't on the page
+        self.assertNotIn("1224E", str(out))     # nor an in-house Full Clean (Hari, 2 Dec)
 
 
 if __name__ == "__main__":

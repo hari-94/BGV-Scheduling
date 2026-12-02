@@ -774,7 +774,10 @@ on every cell it writes, each step in try/catch so a formatting hiccup never
 stops the names being written. The title bar (B2, the corner of the merged
 B2:J3) is the exception: date and "Updated" time, bold, 16 pt, centred (Hari,
 22 Nov). A payload with `"title_only": true` writes only the title -- for a
-day the team has typed the names by hand. The script the flow
+day the team has typed the names by hand. Each RQS goes on by full name as
+the sheet has it ("Bryan Molina"), with plain Full Clean rooms only -- no
+"Full Clean (IH)", no Dust n Vac; the leads come from the staff schedule
+as it stands, a blank AM Lead section blanking that row (Hari, 2 Dec). The script the flow
 runs is `ENG sheet update.osts` in Hari's OneDrive (Documents/Documents/
 Office Scripts): JSON whose `body` is this file. A change reaches the flow
 when that `body` is replaced -- done on 4 Nov over SharePoint REST from the

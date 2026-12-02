@@ -95,24 +95,6 @@ def housepersons(week, iso, shift="AM") -> dict:
     return out
 
 
-def _display_names(full_names, directory=()):
-    """First name, plus the last initial where the first name is shared --
-    "Edward", "Gustavo", but "Luis R" (Luis Rendon, Luis Urbina)."""
-    firsts = {}
-    for n in set(directory) | set(full_names):
-        parts = str(n).split()
-        if parts:
-            firsts.setdefault(parts[0].lower(), set()).add(n)
-    out = {}
-    for n in full_names:
-        parts = str(n).split()
-        if not parts:
-            continue
-        shared = len(firsts.get(parts[0].lower(), ())) > 1
-        out[n] = f"{parts[0]} {parts[1][0]}" if shared and len(parts) > 1 else parts[0]
-    return out
-
-
 def rooms_text(rooms) -> str:
     """Rooms the way the team types them on the Runner Report (22 Nov):
     a lock-off's letters after one number, apartments joined with " + " --
@@ -125,33 +107,37 @@ def rooms_text(rooms) -> str:
     return " + ".join(num + "".join(letters) for num, letters in by.items())
 
 
-def rqs_rooms(rows, directory=()) -> dict:
+def rqs_rooms(rows) -> dict:
     """{"1": [[name, "1424EF + 1426A"], ...], "2": [...], "3": [...]}: each
-    RQS's Full Clean rooms, by the building the rooms are in."""
+    RQS's Full Clean rooms, by the building the rooms are in.
+
+    The RQS by full name, as the sheet has it -- "Bryan Molina", the way the
+    team types the page (Hari, 2 Dec; it was the first name, "Bryan").
+    Plain Full Clean only: in-house Full Cleans ("Full Clean (IH)") stay off
+    the page, as Dust n Vac always has (Hari, 2 Dec)."""
     by = {}
     for r in rows:
         svc = str(r.get("service") or "").lower()
-        who = " ".join(str(r.get("rqs") or "").split())
+        who = _short(" ".join(str(r.get("rqs") or "").split()))
         room = str(r.get("room") or "").strip().upper()
-        if "full" not in svc or not who or not re.fullmatch(r"\d{4}[A-I]", room):
+        if "full" not in svc or re.search(r"\bih\b|in[\s-]?house", svc) or not who \
+                or not re.fullmatch(r"\d{4}[A-I]", room):
             continue
         if re.match(r"^(inspector\s*\d+|rqs\s*[12]?|not assigned|-)$", who, re.I):
             continue
         by.setdefault(room[0], {}).setdefault(who, []).append(room)
-    names = _display_names({w for b in by.values() for w in b}, directory)
-    return {b: [[names.get(w, w), rooms_text(rs)]
-                for w, rs in sorted(people.items(), key=lambda kv: kv[0])]
+    return {b: [[w, rooms_text(rs)] for w, rs in sorted(people.items(), key=lambda kv: kv[0])]
             for b, people in sorted(by.items())}
 
 
-def payload(day: _dt.date, rows, week, now=None, directory=()) -> dict:
+def payload(day: _dt.date, rows, week, now=None) -> dict:
     now = now or clock.now()
     return {
         "date": f"{day:%m/%d/%Y}",
         "title": f"{day:%m/%d/%Y}   ·   Updated {now:%m/%d %I:%M %p}".replace(" 0", " "),
         "housepersons": housepersons(week, day.isoformat()),
         "housepersons_pm": housepersons(week, day.isoformat(), "PM"),
-        "rqs": rqs_rooms(rows, directory),
+        "rqs": rqs_rooms(rows),
         "made_at": clock.stamp(),
     }
 
@@ -160,16 +146,11 @@ def build(day: _dt.date, rows, now=None) -> dict:
     """The payload for `day` from the stored staff schedule."""
     import db
     import roster_import as ri
-    try:
-        import staff_names
-        directory = [a.get("label", "") for a in (staff_names.attendants() or [])]
-    except Exception:
-        directory = []
     iso = day.isoformat()
     weeks, ov = db.load_staff_weeks(), db.load_staff_overrides()
     wk = ri.find_week_key(sorted(weeks), iso)
     week = ri.apply_overrides(weeks[wk], ov or {}, wk)[0] if wk else {"people": {}}
-    return payload(day, rows, week, now, directory)
+    return payload(day, rows, week, now)
 
 
 def publish(folder, day: _dt.date, rows, now=None) -> Path:
