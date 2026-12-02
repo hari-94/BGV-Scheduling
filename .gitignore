@@ -5,6 +5,7 @@
 # Local data (not needed when using Supabase)
 schedule_log.json
 __pycache__/
+.venv/
 *.pyc
 .DS_Store
 

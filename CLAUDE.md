@@ -181,7 +181,13 @@ sign in again when the session lapses (from sync_prereg's signed-out error,
 at most every 2 hours). After a hand-over the CDP window (the original
 profile) is never used. What the app can't take over is listed under "Not
 set here": the PC's Windows sign-in and OneDrive, the Power Automate flows,
-the Office Script, and the e-mails that go to one mailbox.
+the Office Script, and the e-mails that go to one mailbox. **Those are
+scripted in `tools/handover/`, run in the order of
+`docs/account-handover.md`** (Hari, 2 Dec, the hvardan -> hariu switch):
+`setup_pc.ps1` (installs, venv, the ortools DLLs, secrets, Startup
+shortcut), `step1_connections.py`, `step2_office_script.py`,
+`step3_flows.py` (all six flows through the Flow API, the Teams addresses
+stored for the app), `ssrs_subscription.ps1`.
 
 **The Teams chats' addresses are set on the Admin page** (Hari, 25 Nov).
 Admin → Service Passwords → Teams chats: each chat's workflow, its address
