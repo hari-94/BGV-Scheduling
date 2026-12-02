@@ -126,7 +126,7 @@ function main(workbook: ExcelScript.Workbook, payload: string) {
     const tf = top.getFormat();
     const tfont = tf.getFont();
     tfont.setName(fontName);
-    tfont.setSize(16);
+    tfont.setSize(18);           // 18 pt, bold (Hari, 2 Dec; 16 until then)
     tfont.setBold(true);
     tfont.setColor("#000000");
     tfont.setItalic(false);

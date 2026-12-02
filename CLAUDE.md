@@ -772,7 +772,7 @@ is in. It goes to the `personal` webhook in `teams_webhooks`, else `test`;
 sets the workbook's Normal font and size, black, not bold, left and wrapped
 on every cell it writes, each step in try/catch so a formatting hiccup never
 stops the names being written. The title bar (B2, the corner of the merged
-B2:J3) is the exception: date and "Updated" time, bold, 16 pt, centred (Hari,
+B2:J3) is the exception: date and "Updated" time, bold, 18 pt, centred (Hari,
 22 Nov). A payload with `"title_only": true` writes only the title -- for a
 day the team has typed the names by hand. Each RQS goes on by full name as
 the sheet has it ("Bryan Molina"), with plain Full Clean rooms only -- no

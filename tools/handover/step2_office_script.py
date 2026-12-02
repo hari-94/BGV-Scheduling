@@ -7,7 +7,8 @@ library's "Documents" folder), from office_scripts/eng_sheet.ts.
         [--cleanup-since 2026-12-02T21:00:00Z]
 
 Safe to run again. At the end it downloads the saved script and checks its
-body is eng_sheet.ts.
+body is eng_sheet.ts -- and replaces it if not, so after any change to
+eng_sheet.ts this one command takes it to the flow.
 
   1. Looks in OneDrive first: if "ENG sheet update.osts" is there, nothing to do.
   2. Otherwise opens Daily Tasks Ops Departments.xlsx in Excel Online,
@@ -68,6 +69,29 @@ def scripts(pg, base, folder):
     r = sp_api(pg, "GET", f"{base}/_api/web/GetFolderByServerRelativeUrl('{folder}')/Files"
                           "?$select=Name,TimeCreated,ServerRelativeUrl", digest=False)
     return (r.get("json") or {}).get("value", []) if r["status"] == 200 else []
+
+
+def sync_body(pg, base, folder):
+    """The saved script's code is eng_sheet.ts; if not, put it there. The .osts
+    is JSON whose `body` is the code (CLAUDE.md: the ENG sheet's cells); the
+    rest -- parameterInfo above all -- is kept as Excel wrote it, which holds
+    while main(workbook, payload) keeps its signature. Saved over the same
+    file, so its id -- the flow's scriptId -- doesn't change. True when the
+    OneDrive copy ends up matching."""
+    url = f"{base}/_api/web/GetFileByServerRelativeUrl('{folder}/{NAME}.osts')"
+    norm = lambda s: s.replace("\r\n", "\n").strip()
+    saved = json.loads(pg.evaluate("async (u) => (await fetch(u)).text()", url + "/$value"))
+    if norm(saved.get("body") or "") == norm(CODE):
+        return True
+    before = (sp_api(pg, "GET", url + "?$select=UniqueId", digest=False).get("json") or {}).get("UniqueId")
+    saved["body"] = CODE
+    r = sp_api(pg, "POST", f"{base}/_api/web/GetFolderByServerRelativeUrl('{folder}')/Files/"
+                           f"add(url='{NAME}.osts',overwrite=true)", raw=json.dumps(saved))
+    after = (sp_api(pg, "GET", url + "?$select=UniqueId", digest=False).get("json") or {}).get("UniqueId")
+    print(f"  replaced the saved code with eng_sheet.ts: HTTP {r['status']}"
+          f"{'' if before == after else ' -- the file id CHANGED: run step3_flows.py --replace'}")
+    saved = json.loads(pg.evaluate("async (u) => (await fetch(u)).text()", url + "/$value"))
+    return norm(saved.get("body") or "") == norm(CODE)
 
 
 def pane_frame(pg):
@@ -171,17 +195,13 @@ def main():
         print("Office Scripts in OneDrive:", names)
         same = None
         if f"{NAME}.osts" in names:                                # the saved body must be eng_sheet.ts
-            t = od.evaluate("async (u) => (await fetch(u)).text()",
-                            f"{base}/_api/web/GetFileByServerRelativeUrl('{folder}/{NAME}.osts')/$value")
-            norm = lambda s: s.replace("\r\n", "\n").strip()
-            same = norm(json.loads(t).get("body") or "") == norm(CODE)
+            same = sync_body(od, base, folder)
             print(f"'{NAME}' body matches office_scripts/eng_sheet.ts: {same}")
         ctx.close()
         if f"{NAME}.osts" not in names:
             raise SystemExit(f"'{NAME}.osts' is not in OneDrive -- see the screenshots")
         if not same:
-            raise SystemExit(f"'{NAME}.osts' differs from eng_sheet.ts -- replace its body "
-                             "(CLAUDE.md: the ENG sheet's cells) or delete it and run again")
+            raise SystemExit(f"'{NAME}.osts' still differs from eng_sheet.ts after replacing it")
 
 
 if __name__ == "__main__":
