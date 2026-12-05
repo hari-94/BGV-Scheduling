@@ -253,6 +253,7 @@ STRINGS = {
     "nav.forecast":       ("Forecast", "Pronóstico"),
     "nav.health":         ("Stats", "Estadísticas"),
     "nav.report":         ("Report", "Informe"),
+    "nav.ask":            ("Ask", "Preguntar"),
     "nav.profile":        ("Profile", "Mi perfil"),
     "app.website_only":   ("This page is on the website. The app has My Home, My Rooms and Profile.",
                            "Esta página está en el sitio web. La app tiene Mi Inicio, Mis Cuartos y Mi perfil."),

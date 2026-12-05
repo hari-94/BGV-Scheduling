@@ -18,3 +18,7 @@ streamlit-sortables>=0.3.1
 ortools>=9.10
 # credentials.py: service passwords sealed to each agent PC's key (Admin page).
 cryptography>=42
+# ask_log.py: the Ask page reads a question with Claude when ANTHROPIC_API_KEY is in
+# the secrets (structured outputs and refusal fallbacks need 2.x). Without it the
+# page reads questions by rules, so a missing package or key is not an error.
+anthropic>=2.17.0
