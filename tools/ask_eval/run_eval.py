@@ -20,13 +20,16 @@ import datetime as dt
 import json
 import os
 import random
+import re
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, HERE)
 import ask_log            # noqa: E402
+import ask_rag            # noqa: E402
 import make_demo_log      # noqa: E402
 import report_data as rd  # noqa: E402
 
@@ -255,6 +258,57 @@ def heldout(truth, R):
     return qs
 
 
+def evidence(r, gold):
+    """Did retrieval hand Claude the records that hold the true answer? `r` is
+    an ask_rag.Result; its sources are what Claude would read."""
+    docs = r.sources
+    if "cleaned_by" in gold or "inspected_by" in gold:
+        return any(d.id.startswith(f"row:{gold['date']}:") and d.kind == "row" and
+                   all(p in d.text for p in gold.get("cleaned_by", []) + gold.get("inspected_by", [])) for d in docs)
+    if "count" in gold:
+        n = gold["count"]
+        forms = (f"inspected {n} Full Clean", f"plus {n} Dust n Vac", f"cleaned {n} rooms",
+                 f": {n} Full Clean and", f"and {n} Daily Service")
+        found = any(d.kind == "summary" and gold["person"] in d.people and any(f in d.text for f in forms)
+                    for d in docs)
+        return found or (n == 0 and not any(d.kind == "summary" for d in docs))
+    if "ranking" in gold:
+        return any(d.kind == "ranking" and all(f"{p} {c}" in d.text for p, c in gold["ranking"]) for d in docs) \
+            or not gold["ranking"]
+    if "rooms" in gold:
+        return not gold["rooms"] or any(d.kind == "day" and gold["person"] in d.people and
+                                        all(x in d.text for x in gold["rooms"]) for d in docs)
+    if "dates" in gold:
+        covered = set()
+        for d in docs:
+            if d.kind == "row":
+                covered.add(d.start)
+            elif d.kind == "room":
+                covered |= {iso for iso in gold["dates"] if d.start <= iso <= d.end}
+        return set(gold["dates"]) <= covered
+    if "choices" in gold:
+        return sorted(r.choices) == gold["choices"]
+    return not docs                                  # off topic / nobody: nothing should be retrieved
+
+
+def says(r, gold):
+    """Does Claude's answer state the true answer? Names, counts, rooms, dates."""
+    t = r.text
+    if "cleaned_by" in gold:
+        return all(p in t for p in gold["cleaned_by"])
+    if "inspected_by" in gold:
+        return all(p in t for p in gold["inspected_by"])
+    if "count" in gold:
+        return bool(re.search(rf"(?<![\d.]){gold['count']}(?![\d.])", t))
+    if "ranking" in gold:
+        return all(p in t for p, _ in gold["ranking"][:3])
+    if "rooms" in gold:
+        return all(x in t for x in gold["rooms"]) if gold["rooms"] else not re.search(r"\b\d{4}[A-I]\b", t)
+    if "dates" in gold:
+        return len(re.findall(r"\b(?:Oct|Nov|Dec)\w* \d{1,2}\b", t)) >= min(len(gold["dates"]), 3) or not gold["dates"]
+    return True
+
+
 def check(a, gold):
     if gold.get("help_or_ask"):
         return a.plan.intent == "help" or "Which room" in a.text
@@ -282,25 +336,54 @@ def check(a, gold):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--claude", action="store_true", help="plan with Claude (needs ANTHROPIC_API_KEY)")
+    ap.add_argument("--claude", action="store_true",
+                    help="Claude reads the questions and, with --rag, writes the answers (needs a key)")
+    ap.add_argument("--rag", action="store_true", help="score the RAG pipeline (ask_rag): retrieval, then answers")
     ap.add_argument("--show", action="store_true", help="print every question and answer")
     args = ap.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         log, rows, checks, res = load(tmp)
     truth = Truth(rows)
     sets = {"tuned on": questions(truth, random.Random(7)), "held out": heldout(truth, random.Random(11))}
-    scores, misses = {}, []
+    index = None
+    if args.rag:
+        t0 = time.perf_counter()
+        index = ask_rag.Index(log)
+        kinds = collections.Counter(d.kind for d in index.docs)
+        print(f"Index: {len(index.docs)} documents ({', '.join(f'{n} {k}' for k, n in kinds.most_common())}) "
+              f"in {time.perf_counter() - t0:.1f}s")
+    scores, misses, rag = {}, [], collections.defaultdict(lambda: [0, 0, 0, 0, 0])
     for name, qs in sets.items():
         by = scores[name] = collections.defaultdict(lambda: [0, 0])
         for kind, q, gold in qs:
-            a = ask_log.ask(log, q, TODAY, use_claude=args.claude)
-            ok = check(a, gold)
+            if index:
+                r = ask_rag.ask(index, q, TODAY, use_claude=args.claude)
+                a = ask_log.Answer(r.text, choices=r.choices, facts=r.facts, plan=r.plan)
+                found = evidence(r, gold)
+                rag[name][0] += 1
+                rag[name][1] += found
+                if r.generated:
+                    rag[name][2] += 1
+                    rag[name][3] += says(r, gold)
+                    rag[name][4] += r.ok
+                if not found:
+                    misses.append(f"[NOT RETRIEVED] {name} / {kind}: {q}\n      sources "
+                                  + "; ".join(d.id for d in r.sources[:6]) + f"\n      want {gold}")
+            else:
+                a = ask_log.ask(log, q, TODAY, use_claude=args.claude)
+            ok = check(a, gold) if not (index and a.plan and r.generated) else says(r, gold)
             by[kind][0] += ok
             by[kind][1] += 1
             if args.show or not ok:
                 line = (f"[{'ok' if ok else 'MISS'}] {name} / {kind}: {q}\n      -> {a.text[:220]}"
                         + ("" if ok else f"\n      want {gold}\n      plan {a.plan}"))
                 print(line) if args.show else misses.append(line)
+    for name, (n, found, gen, right, grounded) in rag.items():
+        line = f"RAG {name}: records holding the answer retrieved for {found}/{n} ({100 * found / n:.0f}%)"
+        if gen:
+            line += (f"; Claude's answer right {right}/{gen} ({100 * right / gen:.0f}%), "
+                     f"every number and name in its records {grounded}/{gen}")
+        print(line)
     # How well the app's own reading matched the typed names on the sheet.
     loose = collections.Counter()
     for lo in res.get("loose", {}).values():

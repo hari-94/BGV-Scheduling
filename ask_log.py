@@ -425,6 +425,8 @@ def plan_claude(q, today, first="", last="", client=None):
         return None, f"Claude answered {ex.status_code}"
     except anthropic.AnthropicError as ex:      # no key configured, and the like
         return None, f"Claude is not set up ({type(ex).__name__})"
+    except ValueError:                          # a reply that isn't the plan's JSON (pydantic, json)
+        return None, "Claude's plan could not be read"
     if resp.stop_reason == "refusal" or resp.parsed_output is None:
         return None, "Claude declined the question"
     c = resp.parsed_output
