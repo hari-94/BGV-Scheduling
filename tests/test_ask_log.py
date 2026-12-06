@@ -2,6 +2,7 @@
 typed name one person, and the answer comes from the Report's own count. And
 Claude, when it reads the question, is sent the question -- never the sheet."""
 import datetime as dt
+import importlib.util
 import json
 import os
 import sys
@@ -132,6 +133,7 @@ class Answers(unittest.TestCase):
         self.assertIn("No tab is synced", a.text)
 
 
+@unittest.skipUnless(importlib.util.find_spec("anthropic"), "anthropic is not installed")
 class Claude(unittest.TestCase):
     """The request is checked as sent, through a transport that answers like the API."""
 
