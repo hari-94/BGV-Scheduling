@@ -35,7 +35,7 @@ import ask_rag                        # noqa: E402
 
 # A running app keeps the modules it imported first (CLAUDE.md); a stale copy
 # is reloaded rather than crashing the page.
-if getattr(rd, "VERSION", 0) < 5 or getattr(ask_log, "VERSION", 0) < 1 or getattr(ask_rag, "VERSION", 0) < 1:
+if getattr(rd, "VERSION", 0) < 5 or getattr(ask_log, "VERSION", 0) < 2 or getattr(ask_rag, "VERSION", 0) < 1:
     import importlib
     rd = importlib.reload(rd)
     ask_log = importlib.reload(ask_log)

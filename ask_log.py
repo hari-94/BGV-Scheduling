@@ -33,7 +33,7 @@ import unicodedata
 
 import report_data as rd
 
-VERSION = 1
+VERSION = 2
 CLAUDE_MODEL = os.environ.get("ASK_LOG_MODEL", "claude-opus-5-5")
 
 INTENTS = ("who", "room", "count", "top", "day", "help")
