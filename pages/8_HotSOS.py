@@ -156,7 +156,7 @@ elif _b.get("status") == "running":
 elif _b.get("date") == today and _b.get("status") == "error":
     sheet_line = f"<span style='color:#b42318'>Build failed: {e(str(_b.get('error'))[:90])}</span>"
 else:
-    sheet_line = "Sheet building is switched off — schedules are made in the app."
+    sheet_line = "Not built yet today — it's built at 5 AM."
 
 s1, s2, s3 = st.columns(3)
 with s1:
@@ -164,7 +164,11 @@ with s1:
                 f'<div class="step-t">Today\'s sheet</div><div class="step-s" title="GC8 Daily '
                 f'Schedule.xlsx · SharePoint › Office › GC8 Inspections">{sheet_line}</div></div>',
                 unsafe_allow_html=True)
-    # "Build today's sheet" removed (Hari, 8 Dec 2026): no writes to the Excel tab.
+    if st.button("Build today's sheet", use_container_width=True,
+                 help="Builds the schedule like pressing Generate, and writes today's tab. "
+                      "A tab someone has already edited is never overwritten."):
+        _request("build", clock.today())
+        st.toast("Asked the office PC to build today's sheet.")
 with s2:
     st.markdown('<div class="step"><div class="step-n">Step 2</div>'
                 '<div class="step-t">Preview</div><div class="step-s">Edit the tab for call-offs '

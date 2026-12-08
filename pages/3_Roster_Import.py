@@ -333,14 +333,18 @@ with tab_sync:
     elif _rs:
         st.caption(f"🔄 Imported automatically from SharePoint at {_rs.get('at', '')[:16]} — "
                    f"{_rs.get('saved', 0)} week(s) saved, {_rs.get('changed_cells', 0)} "
-                   f"cell(s) changed.")
-    # Excel upload removed (Hari, 8 Dec 2026): the schedule is kept in the app
-    # by hand from now on. The parsing below stays for when it comes back.
-    st.session_state.pop("ri_raw_bytes", None)
-    raw = None
+                   f"cell(s) changed. Upload here only to load a different file.")
+    st.markdown('<p class="sec">Upload the weekly workbook</p>', unsafe_allow_html=True)
+    up = st.file_uploader("Schedule.xlsx", type=["xlsx", "xlsm"], key="ri_xlsx",
+                          help="One sheet per week, Sunday–Saturday in columns B–H.")
+    if up is not None:
+        st.session_state["ri_raw_bytes"] = up.getvalue()
+        st.session_state["ri_file_name"] = up.name
+
+    raw = st.session_state.get("ri_raw_bytes")
     if not raw:
-        st.info("Uploading Schedule.xlsx is switched off. Change shifts in the app "
-                "(Plan a week, Attendance); everyone still sees their schedule there.")
+        st.info("Upload the workbook to compare it against what is stored. "
+                "Nothing is written until you press **Save**.")
     else:
         @st.cache_data(show_spinner="Reading workbook…", max_entries=2)
         def _parse(raw_bytes: bytes):
@@ -940,9 +944,8 @@ with tab_plan:
                        "Housekeeping Dashboard with a date range. Rooms and "
                        "labour minutes are read per day and checked against the "
                        "totals the sheet states for itself.")
-            # Excel upload removed (Hari, 8 Dec 2026): type the numbers below.
-            st.info("Uploading a dashboard .xlsx is switched off; type the numbers in the table below.")
-            _fc_up = None
+            _fc_up = st.file_uploader("Housekeeping Dashboard .xlsx",
+                                      type=["xlsx", "xlsm"], key="pl_fc_xlsx")
             if _fc_up is not None:
                 try:
                     _fc = forecast.read_dashboard(_fc_up)
