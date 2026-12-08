@@ -99,10 +99,8 @@ def links() -> None:
     import i18n
     box = st.container(key=LINKS_KEY)
     with box:
-        import auth
         for path, label, _k in PAGES:
-            if auth.page_open(label):
-                st.page_link(path, label=label)
+            st.page_link(path, label=label)
         st.markdown(f'<span data-bgvlang="{i18n.lang()}"></span>', unsafe_allow_html=True)
 
 

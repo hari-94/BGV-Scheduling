@@ -423,7 +423,7 @@ def topnav(active: str = "", hide_sidebar: bool = True):
     """
     st.markdown(CHROME_CSS, unsafe_allow_html=True)
     # The front desk has one page; any other address takes them back to it.
-    if getattr(auth, "is_frontdesk", lambda: False)() and active != "Front Desk"             and not getattr(auth, "VIEW_ONLY", False):
+    if getattr(auth, "is_frontdesk", lambda: False)() and active != "Front Desk":
         st.switch_page(auth.home_page())
     # Free plan watch: this process's memory (and caches dropped if it's high),
     # and the read meter flushed every 10 minutes. Never lets a page fail.
@@ -482,10 +482,9 @@ def topnav(active: str = "", hide_sidebar: bool = True):
         appmode.chrome()
         appmode.links()
         appmode.guard(active)
-        _view_only_guard(active)
         return
 
-    items = [it for it in NAV_ITEMS if auth.page_open(it[1]) and _visible(it[3])]
+    items = [it for it in NAV_ITEMS if _visible(it[3])]
     who = st.session_state.get("display_name") or st.session_state.get("username", "")
     role_key = f'role.{st.session_state.get("role", "")}'
     role = i18n.t(role_key) if role_key in i18n.STRINGS else \
@@ -521,25 +520,6 @@ def topnav(active: str = "", hide_sidebar: bool = True):
             auth.logout()
             st.switch_page("cleaning_scheduler.py")
     _phone_nav(items, active)
-    _view_only_guard(active)
-
-
-def _view_only_guard(active):
-    """View-only mode (auth.VIEW_ONLY): a closed page, opened by its address,
-    shows a note and a way home instead of running."""
-    if auth.page_open(active):
-        return
-    st.info("This part of the app is switched off for now. "
-            "You can still see your schedule on My Home.")
-    st.page_link("pages/4_My_Home.py", label=i18n.t("nav.my_home"), icon=":material/home:")
-    st.stop()
-
-
-def hidden_box(key):
-    """A container that is never shown -- for a tab's code closed in view-only mode."""
-    st.markdown(f"<style>.st-key-{key}{{display:none !important;}}</style>",
-                unsafe_allow_html=True)
-    return st.container(key=key)
 
 
 def _phone_nav(items, active):

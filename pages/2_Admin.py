@@ -176,14 +176,8 @@ st.markdown('<p class="pg-title"> Admin Panel</p>', unsafe_allow_html=True)
 st.markdown(f'<p class="pg-sub">Logged in as <strong>{cu["username"]}</strong> · User management & system settings</p>',
             unsafe_allow_html=True)
 
-if auth.VIEW_ONLY:
-    # View-only mode (Hari, 8 Dec 2026): no Service Passwords tab.
-    tab_users, tab_create, tab_pw, tab_activity, tab_light = st.tabs(
-        ["All Users", "Create User", "Reset Password", "Activity", "Light Duty"])
-    tab_svc = ui.hidden_box("adm_closed_svc")
-else:
-    tab_users, tab_create, tab_pw, tab_activity, tab_svc, tab_light = st.tabs(
-        ["All Users", "Create User", "Reset Password", "Activity", "Service Passwords", "Light Duty"])
+tab_users, tab_create, tab_pw, tab_activity, tab_svc, tab_light = st.tabs(
+    ["All Users", "Create User", "Reset Password", "Activity", "Service Passwords", "Light Duty"])
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # LIGHT DUTY (HP, 4 Nov): who the schedule frees, or gives the least, first
