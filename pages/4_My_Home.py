@@ -756,7 +756,7 @@ with _cols[0]:
                if r_today and r_today["kind"] != ri.KIND_OFF
                and (_means or _said.strip().upper() not in ("ON", "ON AM", "ON PM")) else "")
             + f'{_rooms_html}</div>', unsafe_allow_html=True)
-        if _rt and viewing_self:
+        if _rt and viewing_self and auth.page_open("My Rooms"):
             with st.container(key="hmrooms"):
                 st.page_link("pages/5_My_Rooms.py", label=T("home.open_rooms"), icon=":material/bed:",
                              width="stretch")

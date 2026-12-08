@@ -1392,6 +1392,9 @@ if st.query_params.get("authdebug") == "1":
     st.stop()
 if st.session_state.get("logged_in"):
     _auto_apply_today()
+    # View-only mode (auth.VIEW_ONLY): nobody generates here; home instead.
+    if auth.VIEW_ONLY:
+        st.switch_page("pages/4_My_Home.py")
 
 # The Android app has no Schedule tab: its sign-in page gets the phone chrome,
 # and a signed-in visit to the entry page goes to My Home (appmode.py).

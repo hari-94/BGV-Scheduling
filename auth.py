@@ -61,7 +61,20 @@ for _r in ROLE_PERMISSIONS:
 HOME = {"frontdesk": "pages/14_Front_Desk.py"}
 
 
+#: View-only mode (Hari, 8 Dec 2026): the app only shows people their schedule.
+#: Every role, managers and admins too, gets just these pages; the Schedule
+#: page (Generate), HotSOS, Report, Ask, Front Desk etc. are closed. False = back to normal.
+VIEW_ONLY = True
+VIEW_ONLY_PAGES = {"My Home", "Roster Import", "Profile", "Admin"}
+
+
+def page_open(label: str) -> bool:
+    return not VIEW_ONLY or label in VIEW_ONLY_PAGES
+
+
 def home_page(role=None) -> str:
+    if VIEW_ONLY:
+        return "pages/4_My_Home.py"
     return HOME.get(role if role is not None else st.session_state.get("role", ""),
                     "pages/4_My_Home.py")
 

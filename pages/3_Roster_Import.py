@@ -312,10 +312,16 @@ def _history(token: str):
     weeks = db.load_staff_weeks()
     return tuple(ri.history_rows(weeks, db.load_staff_overrides()))
 
-(tab_week, tab_month, tab_plan, tab_att, tab_apply, tab_changes,
- tab_sync) = st.tabs(
-    ["Week view", "Month view", "Plan a week", "Attendance", "Apply to roster",
-     "What changed", "Upload & sync"])
+if auth.VIEW_ONLY:
+    # View-only mode (Hari, 8 Dec 2026): the schedule to look at, edited by
+    # hand in Week view; planning, attendance and the Excel side are closed.
+    tab_week, tab_month = st.tabs(["Week view", "Month view"])
+    tab_sync = ui.hidden_box("ri_closed_sync")
+else:
+    (tab_week, tab_month, tab_plan, tab_att, tab_apply, tab_changes,
+     tab_sync) = st.tabs(
+        ["Week view", "Month view", "Plan a week", "Attendance", "Apply to roster",
+         "What changed", "Upload & sync"])
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  UPLOAD & SYNC
@@ -836,6 +842,9 @@ with tab_month:
                     + '</div>', unsafe_allow_html=True)
 
 # ══════════════════════════════════════════════════════════════════════════════
+if auth.VIEW_ONLY:
+    st.stop()
+
 with tab_plan:
     if not week_keys:
         st.info("Store at least one week first — a plan is built from what came before.")
