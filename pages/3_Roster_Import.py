@@ -314,8 +314,8 @@ def _history(token: str):
 
 if auth.VIEW_ONLY:
     # View-only mode (Hari, 8 Dec 2026): the schedule to look at, edited by
-    # hand in Week view, and Plan a week; attendance and the Excel side are closed.
-    tab_week, tab_month, tab_plan = st.tabs(["Week view", "Month view", "Plan a week"])
+    # hand in Week view; planning, attendance and the Excel side are closed.
+    tab_week, tab_month = st.tabs(["Week view", "Month view"])
     tab_sync = ui.hidden_box("ri_closed_sync")
 else:
     (tab_week, tab_month, tab_plan, tab_att, tab_apply, tab_changes,
@@ -346,7 +346,7 @@ with tab_sync:
     raw = None
     if not raw:
         st.info("Uploading Schedule.xlsx is switched off. Change shifts in the app "
-                "(Week view, Plan a week); everyone still sees their schedule there.")
+                "(Plan a week, Attendance); everyone still sees their schedule there.")
     else:
         @st.cache_data(show_spinner="Reading workbook…", max_entries=2)
         def _parse(raw_bytes: bytes):
@@ -842,6 +842,9 @@ with tab_month:
                     + '</div>', unsafe_allow_html=True)
 
 # ══════════════════════════════════════════════════════════════════════════════
+if auth.VIEW_ONLY:
+    st.stop()
+
 with tab_plan:
     if not week_keys:
         st.info("Store at least one week first — a plan is built from what came before.")
@@ -1458,9 +1461,6 @@ with tab_plan:
 # ══════════════════════════════════════════════════════════════════════════════
 #  ATTENDANCE — how much has each person actually worked
 # ══════════════════════════════════════════════════════════════════════════════
-if auth.VIEW_ONLY:
-    st.stop()
-
 with tab_att:
     if not week_keys:
         st.info("No weeks stored yet. Upload the workbook on the **Upload & sync** tab.")
